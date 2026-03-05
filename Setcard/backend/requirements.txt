@@ -1,0 +1,14 @@
+fastapi==0.115.6
+uvicorn[standard]==0.30.6
+python-multipart>=0.0.9
+requests==2.32.3
+python-dotenv==1.0.1
+aiofiles==24.1.0
+
+# PPTX parsing/rendering
+python-pptx>=0.6.23
+
+# PDF extraction
+pdfplumber>=0.11.0
+pypdf>=4.0.0
+

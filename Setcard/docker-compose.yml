@@ -1,0 +1,31 @@
+version: "3.9"
+services:
+  setcard:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      # Alignment safety:
+      # offline  = deterministic reorder-only (no hallucinations)
+      # hybrid   = OpenAI optional, but still validated (no new lines / no rephrase)
+      # openai   = force OpenAI suggestions, still validated
+      - ALIGN_MODE=${ALIGN_MODE:-offline}
+
+      # Layout:
+      - MIN_FONT_PT=${MIN_FONT_PT:-9}
+
+      # OpenAI (optional)
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - OPENAI_TIMEOUT=${OPENAI_TIMEOUT:-60}
+      - OPENAI_MAX_OUTPUT_TOKENS=${OPENAI_MAX_OUTPUT_TOKENS:-1200}
+
+      # Debug (optional)
+      - DEBUG_KEEP_UPLOADS=${DEBUG_KEEP_UPLOADS:-0}
+
+    # Note: running in Docker means Linux -> python-pptx fit_text() may be unsupported.
+    # If you need guaranteed autofit behavior, prefer running the backend directly on Windows Python.
+    volumes:
+      - ./backend/app:/app/app:ro

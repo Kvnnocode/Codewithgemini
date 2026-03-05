@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Setcard Generator (MVP)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 32px; max-width: 900px; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 18px; }
+    label { display: block; margin-top: 14px; }
+    input[type=file] { margin-top: 8px; }
+    button { margin-top: 18px; padding: 10px 14px; border-radius: 10px; border: 1px solid #333; background: #fff; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hint { color: #555; font-size: 14px; margin-top: 8px; }
+    .log { margin-top: 14px; white-space: pre-wrap; background: #fafafa; border: 1px solid #eee; border-radius: 10px; padding: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Setcard Generator</h1>
+  <div class="card">
+    <div class="hint">Upload Profil-Setcard (.pptx) und Ausschreibungs-PDF. Optional kannst du ein Langprofil (.docx) ergänzen. Ergebnis ist eine angepasste Setcard als PPTX-Download.</div>
+
+    <label>Profil-Setcard (.pptx)
+      <input id="pptx" type="file" accept=".pptx" />
+    </label>
+
+    <label>Ausschreibung (.pdf,.txt)
+      <input id="pdf" type="file" accept=".pdf,.txt" />
+    </label>
+
+    <label>Langprofil (optional, .docx)
+      <input id="docx" type="file" accept=".docx" />
+    </label>
+
+    <button id="go">Setcard erzeugen</button>
+    <div id="log" class="log" style="display:none;"></div>
+  </div>
+
+  <script>
+    const pptx = document.getElementById('pptx');
+    const pdf = document.getElementById('pdf');
+    const docx = document.getElementById('docx');
+    const go = document.getElementById('go');
+    const log = document.getElementById('log');
+
+    function setLog(msg) {
+      log.style.display = 'block';
+      log.textContent = msg;
+    }
+
+    go.addEventListener('click', async () => {
+      if (!pptx.files[0] || !pdf.files[0]) {
+        setLog('Bitte beide Dateien auswählen (PPTX + PDF).');
+        return;
+      }
+      go.disabled = true;
+      setLog('Generiere Setcard...');
+
+      const fd = new FormData();
+      fd.append('profile_pptx', pptx.files[0]);
+      fd.append('job_pdf', pdf.files[0]);
+      if (docx && docx.files && docx.files[0]) {
+        fd.append('langprofil_docx', docx.files[0]);
+      }
+
+      try {
+        const res = await fetch('/api/generate', { method: 'POST', body: fd });
+        if (!res.ok) {
+          const t = await res.text();
+          throw new Error(t || ('HTTP ' + res.status));
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'setcard_aligned.pptx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        setLog('Fertig. Download sollte gestartet sein.');
+      } catch (e) {
+        setLog('Fehler: ' + (e && e.message ? e.message : e));
+      } finally {
+        go.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
