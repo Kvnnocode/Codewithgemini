@@ -11,6 +11,20 @@ from fastapi.responses import JSONResponse, Response, FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
+# Ergänzung für backend/app/main.py [cite: 3]
+
+@app.post("/api/feedback")
+async def api_set_feedback(data: dict):
+    """
+    Erwartet: {"job_info": "...", "generated_text": "...", "rating": 1/-1, "comment": "..."}
+    """
+    try:
+        from app.feedback_manager import save_feedback
+        save_feedback(data["job_info"], data["generated_text"], data["rating"], data.get("comment", ""))
+        return {"status": "Feedback gelernt"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Logging Setup für die Überwachung im Terminal
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("SetcardAPI")
